@@ -1,9 +1,7 @@
 package com.travelblog.app.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.travelblog.app.dto.blog.BlogCreateRequest;
-import com.travelblog.app.dto.blog.BlogResponse;
-import com.travelblog.app.dto.blog.BlogUpdateRequest;
+import com.travelblog.app.dto.blog.*;
 import com.travelblog.app.security.UserPrincipal;
 import com.travelblog.app.service.BlogService;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,12 +27,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.util.Collections;
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -42,7 +36,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BlogControllerTest {
 
     private MockMvc mockMvc;
-
     private ObjectMapper objectMapper;
 
     @Mock
@@ -81,30 +74,31 @@ class BlogControllerTest {
     @Test
     @DisplayName("GET /api/v1/blogs - Should return paged blogs")
     void getAllBlogs_ShouldReturnPagedBlogs() throws Exception {
-        Pageable pageable = PageRequest.of(0, 10);
+        Pageable pageable = PageRequest.of(0, 20);
         Page<BlogResponse> pagedResponse = new PageImpl<>(List.of(testResponse), pageable, 1);
 
-        when(blogService.getAllBlogs(any(Pageable.class))).thenReturn(pagedResponse);
+        when(blogService.getAllBlogs(isNull(), eq(false), eq(false), eq("newest"), eq(1L), any(Pageable.class)))
+                .thenReturn(pagedResponse);
 
         mockMvc.perform(get("/api/v1/blogs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(1))
                 .andExpect(jsonPath("$.content[0].title").value("Test Blog Title"));
 
-        verify(blogService).getAllBlogs(any(Pageable.class));
+        verify(blogService).getAllBlogs(isNull(), eq(false), eq(false), eq("newest"), eq(1L), any(Pageable.class));
     }
 
     @Test
     @DisplayName("GET /api/v1/blogs/{id} - Should return single blog")
     void getBlogById_ShouldReturnBlog() throws Exception {
-        when(blogService.getBlogById(1L)).thenReturn(testResponse);
+        when(blogService.getBlogById(1L, 1L)).thenReturn(testResponse);
 
         mockMvc.perform(get("/api/v1/blogs/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1))
                 .andExpect(jsonPath("$.title").value("Test Blog Title"));
 
-        verify(blogService).getBlogById(1L);
+        verify(blogService).getBlogById(1L, 1L);
     }
 
     @Test
@@ -161,24 +155,64 @@ class BlogControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/v1/blogs/{id}/favorite - Should favorite blog using principal ID")
-    void favoriteBlog_ShouldReturn200() throws Exception {
+    @DisplayName("POST /api/v1/blogs/{id}/favorite - Should return 204")
+    void favoriteBlog_ShouldReturn204() throws Exception {
         doNothing().when(blogService).favoriteBlog(1L, 1L);
 
         mockMvc.perform(post("/api/v1/blogs/1/favorite"))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         verify(blogService).favoriteBlog(1L, 1L);
     }
 
     @Test
-    @DisplayName("DELETE /api/v1/blogs/{id}/favorite - Should unfavorite blog using principal ID")
-    void unfavoriteBlog_ShouldReturn200() throws Exception {
+    @DisplayName("DELETE /api/v1/blogs/{id}/favorite - Should return 204")
+    void unfavoriteBlog_ShouldReturn204() throws Exception {
         doNothing().when(blogService).unfavoriteBlog(1L, 1L);
 
         mockMvc.perform(delete("/api/v1/blogs/1/favorite"))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         verify(blogService).unfavoriteBlog(1L, 1L);
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/blogs/{id}/comments - Should create comment and return 201")
+    void addComment_ShouldReturn201() throws Exception {
+        CommentCreateRequest request = new CommentCreateRequest("Great post!");
+        CommentResponse response = CommentResponse.builder()
+                .id(5L)
+                .blogId(1L)
+                .authorId(1L)
+                .authorUsername("preslava")
+                .content("Great post!")
+                .build();
+
+        when(blogService.addComment(eq(1L), any(CommentCreateRequest.class), eq(1L))).thenReturn(response);
+
+        mockMvc.perform(post("/api/v1/blogs/1/comments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.content").value("Great post!"));
+    }
+
+    @Test
+    @DisplayName("POST /api/v1/blogs/{id}/reactions - Should toggle emoji reaction")
+    void toggleReaction_ShouldReturnSummaries() throws Exception {
+        ReactionToggleRequest request = new ReactionToggleRequest("❤️");
+        List<ReactionSummaryResponse> summaries = List.of(
+                ReactionSummaryResponse.builder().emoji("❤️").count(1).reactedByCurrentUser(true).build()
+        );
+
+        when(blogService.toggleReaction(1L, "❤️", 1L)).thenReturn(summaries);
+
+        mockMvc.perform(post("/api/v1/blogs/1/reactions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].emoji").value("❤️"))
+                .andExpect(jsonPath("$[0].count").value(1));
     }
 }

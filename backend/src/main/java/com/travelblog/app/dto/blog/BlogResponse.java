@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class BlogResponse {
@@ -16,6 +17,8 @@ public class BlogResponse {
     private Long authorId;
     private String authorUsername;
     private int favoriteCount;
+    private boolean favorited;
+    private List<ReactionSummaryResponse> reactions;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
