@@ -8,7 +8,7 @@ export const generateTripRecommendation = async (
   payload: TripRecommendationRequest
 ): Promise<TripRecommendationResponse> => {
   const { data } = await api.post<TripRecommendationResponse>(
-    "/v1/ai/recommendation",
+    "/ai/recommendation",
     payload
   );
   return data;
