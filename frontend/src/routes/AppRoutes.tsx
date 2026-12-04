@@ -5,6 +5,9 @@ import Navbar from "../components/Navbar";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import AiPlannerPage from "../pages/AiPlannerPage";
+import BlogFeedPage from "../pages/BlogFeedPage";
+import BlogDetailPage from "../pages/BlogDetailPage";
+import BlogEditorPage from "../pages/BlogEditorPage";
 
 const ProtectedRoute = ({ children }: { children: ReactNode }) => {
   const { isAuthenticated } = useAuth();
@@ -39,21 +42,21 @@ export const AppRoutes = () => {
                 </PublicOnlyRoute>
               }
             />
-            <Route
-              path="/blogs"
-              element={
-                <div className="mx-auto max-w-4xl px-4 py-12 text-center text-slate-600">
-                  Blog Feed coming in Step 4 — try AI Planner or Write Story in the navbar!
-                </div>
-              }
-            />
+            <Route path="/blogs" element={<BlogFeedPage />} />
             <Route
               path="/blogs/new"
               element={
                 <ProtectedRoute>
-                  <div className="mx-auto max-w-4xl px-4 py-12 text-center text-slate-600">
-                    Blog Editor coming in Step 4!
-                  </div>
+                  <BlogEditorPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/blogs/:id" element={<BlogDetailPage />} />
+            <Route
+              path="/blogs/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <BlogEditorPage />
                 </ProtectedRoute>
               }
             />
