@@ -92,14 +92,35 @@ resilience4j.ratelimiter.instances.aiRecommendationLimiter.timeout-duration=0s
 resilience4j.circuitbreaker.instances.aiRecommendationBreaker.sliding-window-size=6
 resilience4j.circuitbreaker.instances.aiRecommendationBreaker.failure-rate-threshold=50
 resilience4j.circuitbreaker.instances.aiRecommendationBreaker.wait-duration-in-open-state=30s
-🚀 Getting Started1. Clone the RepositoryBashgit clone [https://github.com/Preslava-7/wanderlust-planner.git](https://github.com/Preslava-7/wanderlust-planner.git)
+🚀 Getting Started
+1. Clone the Repository 
+git clone [https://github.com/Preslava-7/wanderlust-planner.git](https://github.com/Preslava-7/wanderlust-planner.git)
 cd wanderlust-planner
-2. Run the BackendNavigate to the backend directory:Bashcd backend
-Set the required environment variable (AI_API_KEY) in your terminal or IntelliJ Run Configuration:Windows (PowerShell): $env:AI_API_KEY="gsk_your_api_key_here"Linux/macOS: export AI_API_KEY=gsk_your_api_key_hereStart the Spring Boot server (Flyway will automatically apply database migrations on startup):Windows (PowerShell): .\mvnw.cmd spring-boot:runLinux/macOS: ./mvnw spring-boot:runThe API will be available at http://localhost:8080.3. Run the FrontendNavigate to the frontend directory and install dependencies:Bashcd ../frontend
+
+2. Run the Backend
+Navigate to the backend directory:
+cd backend
+Set the required environment variable (AI_API_KEY) in your terminal or IntelliJ Run Configuration:
+Windows (PowerShell): $env:AI_API_KEY="gsk_your_api_key_here"
+Linux/macOS: export AI_API_KEY=gsk_your_api_key_here
+Start the Spring Boot server (Flyway will automatically apply database migrations on startup):
+Windows (PowerShell): .\mvnw.cmd spring-boot:run
+Linux/macOS: ./mvnw spring-boot:run
+The API will be available at http://localhost:8080.
+
+3. Run the Frontend
+Navigate to the frontend directory and install dependencies:
+cd ../frontend
 npm install
-Create a .env file in the frontend/ root directory to point the client to your Spring Boot API:Фрагмент от кодVITE_API_BASE_URL=http://localhost:8080/api/v1
-Start the Vite development server:Bashnpm run dev
-The frontend will be accessible at http://localhost:5173.📡 Core API EndpointsAuthenticationMethodEndpointAccessDescriptionPOST/api/v1/auth/registerPublicRegister a new user accountPOST/api/v1/auth/loginPublicAuthenticate user and receive a JWT tokenTravel Blogs (/api/v1/blogs)MethodEndpointAccessDescriptionGET/api/v1/blogsPublicRetrieve paginated blogs (default: 10 per page, sorted by createdAt DESC)GET/api/v1/blogs/{id}PublicRetrieve full details of a specific blog postPOST/api/v1/blogsAuthenticatedCreate a new travel blog postPUT/api/v1/blogs/{id}Authenticated (Author)Update an existing blog postDELETE/api/v1/blogs/{id}Authenticated (Author)Delete a blog postPOST/api/v1/blogs/{id}/favoriteAuthenticatedAdd a blog post to user favoritesDELETE/api/v1/blogs/{id}/favoriteAuthenticatedRemove a blog post from user favoritesAI Itinerary PlannerMethodEndpointAccessDescriptionPOST/api/v1/ai/recommendationAuthenticatedGenerate a personalized day-by-day AI travel itinerarySample AI Request (POST /api/v1/ai/recommendation)Headers: Authorization: Bearer <your_jwt_token>JSON{
+Create a .env file in the frontend/ root directory to point the client to your Spring Boot API:
+VITE_API_BASE_URL=http://localhost:8080/api/v1
+
+Start the Vite development server:
+npm run dev
+
+The frontend will be accessible at http://localhost:5173.
+
+Core API EndpointsAuthenticationMethodEndpointAccessDescriptionPOST/api/v1/auth/registerPublicRegister a new user accountPOST/api/v1/auth/loginPublicAuthenticate user and receive a JWT tokenTravel Blogs (/api/v1/blogs)MethodEndpointAccessDescriptionGET/api/v1/blogsPublicRetrieve paginated blogs (default: 10 per page, sorted by createdAt DESC)GET/api/v1/blogs/{id}PublicRetrieve full details of a specific blog postPOST/api/v1/blogsAuthenticatedCreate a new travel blog postPUT/api/v1/blogs/{id}Authenticated (Author)Update an existing blog postDELETE/api/v1/blogs/{id}Authenticated (Author)Delete a blog postPOST/api/v1/blogs/{id}/favoriteAuthenticatedAdd a blog post to user favoritesDELETE/api/v1/blogs/{id}/favoriteAuthenticatedRemove a blog post from user favoritesAI Itinerary PlannerMethodEndpointAccessDescriptionPOST/api/v1/ai/recommendationAuthenticatedGenerate a personalized day-by-day AI travel itinerarySample AI Request (POST /api/v1/ai/recommendation)Headers: Authorization: Bearer <your_jwt_token>JSON{
   "destination": "Shanghai, China",
   "budget": "800 EUR",
   "duration": 3,
