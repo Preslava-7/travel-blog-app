@@ -1,145 +1,171 @@
-# Wanderlust Planner — Travel Blog & AI Itinerary Platform
+# TravelBlog — Full-Stack Travel Stories & AI Trip Planner
 
-A full-stack web application combining a community-driven travel blog with an **AI-powered trip itinerary generator**. Built with a **Spring Boot** RESTful backend and a **React** frontend, the platform allows travelers to publish destination stories, bookmark favorite blogs, and generate personalized day-by-day travel plans.
+A full-stack web application where travelers can share itineraries, discover destinations, bookmark favorite stories, engage via comments and emoji reactions, and generate personalized travel plans using an AI-powered assistant.
 
 ---
 
-## Key Features
+## Table of Contents
 
-### AI Travel Itinerary Planner
-- **Personalized Trip Generation:** Creates structured, day-by-day travel itineraries tailored to a destination, total budget, trip duration, and traveler preferences (e.g., local cuisine, architecture, culture).
-- **Structured JSON Output:** Uses **Groq Cloud (OpenAI-compatible API)** with strict JSON schema enforcement (`response_format: json_object`) mapped directly to strongly typed Java DTOs via Jackson.
-- **Fault Tolerance & Resilience (Resilience4j):**
-    - **Rate Limiter:** Protects the AI endpoint from spam and quota exhaustion (5 requests per minute).
-    - **Circuit Breaker & Graceful Fallback:** Automatically detects external API timeouts, HTTP errors, or parsing failures and serves a standard fallback itinerary (`"fallback": true`) instead of failing with a `500` error.
+- [Project Overview](#project-overview)
+- [System Architecture](#system-architecture)
+- [Tech Stack](#tech-stack)
+- [Prerequisites](#prerequisites)
+- [Local Development Setup](#local-development-setup)
+- [Environment Variables](#environment-variables)
+- [Testing & Code Coverage (≥ 80%)](#testing--code-coverage--80)
 
-### Travel Blog & Community Platform
-- **User Authentication & Ownership:** Stateless registration and email-based login secured with **Spring Security** and **JWT (JSON Web Tokens)**, enforcing author-level ownership for editing and deleting posts.
-- **Blog CRUD & Pagination:** Full create, read, update, and delete support for travel blogs (`/api/v1/blogs`) with built-in pagination and sorting (`size = 10`, sorted by `createdAt` descending).
-- **Favorites System:** Authenticated users can bookmark and unbookmark favorite travel blogs (`POST` / `DELETE /api/v1/blogs/{id}/favorite`).
+---
 
-### 💻 Interactive React Frontend
-- **Authentication & Protected Routes:** Seamless login and registration flows with client-side JWT token persistence, automatic `Authorization` header injection, and route guards for authenticated actions.
-- **Blog Feed & Rich Post Management:** Paginated travel blog feed, detailed article views, intuitive forms for creating/editing travel stories, and one-click bookmarking for favorite posts.
-- **Interactive AI Trip Planner UI:** Dynamic form allowing users to input destination, budget, duration, and custom preference tags, displaying the generated day-by-day itinerary with clear visual indicators when fallback mode is active.
-- **Responsive Design & Feedback States:** Mobile-friendly layout with loading spinners, form validation, and user-friendly toast/error notifications.
+## Project Overview
+
+### Core Features
+- **Authentication & Security:** Stateless user registration and login using **JWT (JSON Web Tokens)**, BCrypt password hashing, and role-based route/endpoint protection.
+- **Blog CRUD & Discovery:** Create, edit, and delete travel stories with server-side keyword search, category tabs (*All*, *My Posts*, *Favorites*), sorting (*Newest* / *Most Popular*), and pagination.
+- **Community Interactions:** Bookmark favorite posts, toggle emoji reactions, and post or delete comments with author-level authorization checks.
+- **AI Travel Planner:** Authenticated trip-planning assistant generating structured itineraries based on user preferences.
+- **Database Migrations:** Version-controlled relational schema managed via **Flyway**.
+
+---
+
+## System Architecture
+
+The application follows a three-tier client-server architecture separating the React single-page application from the Spring Boot REST API and MySQL database:
+
+```mermaid
+flowchart LR
+    Client["Browser (User)"]
+    Frontend["Frontend\nReact + TypeScript + Vite\n(localhost:5173)"]
+    Backend["Backend\nSpring Boot REST API\n(localhost:8080/api/v1)"]
+    DB[("MySQL 8 Database\ntravel_blog_db")]
+    AI["External AI Provider API"]
+
+    Client -->|HTTP| Frontend
+    Frontend -->|Axios + JWT Bearer| Backend
+    Backend -->|Spring Data JPA / Flyway| DB
+    Backend -->|REST Client| AI
+```
+
+### Repository Structure
+```text
+├── backend/                  # Spring Boot REST API, Flyway migrations, JUnit/Testcontainers
+├── frontend/                 # React + TypeScript SPA, Vitest & React Testing Library
+└── README.md                 # Project documentation
+```
 
 ---
 
 ## Tech Stack
 
-### Backend
-- **Core:** Java 17+, Spring Boot 3
-- **Database & Migrations:** MySQL, Spring Data JPA, Hibernate, **Flyway**
-- **Security:** Spring Security, JJWT (Bearer Token Authentication with `@AuthenticationPrincipal`)
-- **HTTP Client & AI:** Spring `RestClient`, Groq Cloud API (`openai/gpt-oss-20b`)
-- **Resilience:** Resilience4j (`CircuitBreaker`, `RateLimiter`)
-- **Validation & Utilities:** Jakarta Bean Validation (`@Valid`), Lombok, Jackson `ObjectMapper`, Maven
-
-### Frontend
-- **Core:** React 18+, Vite, JavaScript (ES6+) / TypeScript
-- **Routing & State:** React Router DOM, React Hooks (`useState`, `useEffect`, Context API)
-- **HTTP & API Communication:** Axios / Fetch API with centralized JWT interceptor & environment-based API URLs
-- **Styling & Icons:** Modern CSS / Tailwind CSS, responsive grid/flexbox layouts, Lucide / React Icons
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React, TypeScript, Vite, Tailwind CSS, React Router, Axios, Lucide Icons |
+| **Backend** | Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA / Hibernate, Flyway, Swagger/OpenAPI |
+| **Database** | MySQL 8.0 |
+| **Testing** | Backend: JUnit 5, Mockito, Testcontainers, JaCoCo · Frontend: Vitest, React Testing Library, jsdom |
 
 ---
 
-## Architecture Overview
+## Prerequisites
 
-```text
-├── backend/
-│   ├── config/          # Security, JWT filter, and RestClient configurations
-│   ├── controller/      # REST API endpoints (AuthController, BlogController, AiRecommendationController)
-│   ├── dto/             # Validated Request/Response data transfer objects
-│   ├── model/           # JPA entities (User, Blog, Favorites, etc.)
-│   ├── repository/      # Spring Data JPA repositories
-│   ├── security/        # CustomUserDetailsService & UserPrincipal
-│   ├── service/         # BlogService & AiRecommendationService (Resilience4j)
-│   └── resources/
-│       ├── db/migration # Versioned Flyway SQL migration scripts
-│       └── application.properties
-└── frontend/
-    ├── public/          # Static assets and favicon
-    └── src/
-        ├── api/         # Centralized HTTP client & endpoint service modules (auth, blogs, ai)
-        ├── context/     # AuthContext for managing user session and JWT state
-        ├── App.jsx      # Main router configuration and layout wrapper
-        └── main.jsx     # Application entry point
+Ensure the following tools are installed on your machine:
 
-Configuration & Environment VariablesSensitive credentials are externalized via environment variables to keep version control secure. Configure the following variables before starting the backend:VariableDescriptionExampleAI_API_KEYGroq Cloud API key for itinerary generationgsk_your_api_key_hereJWT_SECRETSecret key for signing JWT authentication tokensyour_256_bit_hex_secretDB_URLJDBC connection URL for your MySQL databasejdbc:mysql://localhost:3306/travel_blog_dbDB_USERNAMEDatabase usernamerootDB_PASSWORDDatabase passwordyour_db_passwordapplication.properties SetupPropertiesspring.application.name=travel-blog-app
+- **Java Development Kit (JDK) 21+** — required for running and building the Spring Boot backend
+- **Node.js 20+ & npm 10+** — required for running and building the React frontend
+- **MySQL 8.0+** — local database instance for development
+- **Docker** (`v24+`) — required only when running **Testcontainers** integration tests in the backend
 
-# Database & Flyway
-spring.flyway.enabled=true
-spring.flyway.baseline-on-migrate=true
-spring.flyway.locations=classpath:db/migration
-spring.jpa.hibernate.ddl-auto=validate
+---
 
-# Security
-app.jwt.secret=${JWT_SECRET}
-app.jwt.expiration-ms=86400000
+## Local Development Setup
 
-# AI Integration (Groq)
-ai.api.url=[https://api.groq.com/openai/v1/chat/completions](https://api.groq.com/openai/v1/chat/completions)
-ai.api.key=${AI_API_KEY:dummy-key}
-ai.api.model=openai/gpt-oss-20b
-ai.api.timeout-seconds=20
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/Preslava-7/travel-blog-app.git](https://github.com/Preslava-7/travel-blog-app.git)
+cd travel-blog-app
+```
 
-# Resilience4j
-resilience4j.ratelimiter.instances.aiRecommendationLimiter.limit-for-period=5
-resilience4j.ratelimiter.instances.aiRecommendationLimiter.limit-refresh-period=1m
-resilience4j.ratelimiter.instances.aiRecommendationLimiter.timeout-duration=0s
+### 2. Configure the Database
+1. Start your local **MySQL** server on `localhost:3306`.
+2. Create an empty database named `travel_blog_db` (Flyway automatically creates all tables and applies schema migrations when the backend starts).
 
-resilience4j.circuitbreaker.instances.aiRecommendationBreaker.sliding-window-size=6
-resilience4j.circuitbreaker.instances.aiRecommendationBreaker.failure-rate-threshold=50
-resilience4j.circuitbreaker.instances.aiRecommendationBreaker.wait-duration-in-open-state=30s
-🚀 Getting Started
-1. Clone the Repository 
-git clone [https://github.com/Preslava-7/wanderlust-planner.git](https://github.com/Preslava-7/wanderlust-planner.git)
-cd wanderlust-planner
+### 3. Start the Backend (`http://localhost:8080`)
+Configure the required environment variables (see [Environment Variables](#environment-variables)) in your IDE or shell, then run:
 
-2. Run the Backend
-Navigate to the backend directory:
+```bash
 cd backend
-Set the required environment variable (AI_API_KEY) in your terminal or IntelliJ Run Configuration:
-Windows (PowerShell): $env:AI_API_KEY="gsk_your_api_key_here"
-Linux/macOS: export AI_API_KEY=gsk_your_api_key_here
-Start the Spring Boot server (Flyway will automatically apply database migrations on startup):
-Windows (PowerShell): .\mvnw.cmd spring-boot:run
-Linux/macOS: ./mvnw spring-boot:run
-The API will be available at http://localhost:8080.
 
-3. Run the Frontend
-Navigate to the frontend directory and install dependencies:
-cd ../frontend
+# Linux / macOS
+./mvnw spring-boot:run
+
+# Windows PowerShell
+.\mvnw.cmd spring-boot:run
+```
+- **API Base URL:** `http://localhost:8080/api/v1`
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
+
+### 4. Start the Frontend (`http://localhost:5173`)
+In a separate terminal:
+
+```bash
+cd frontend
 npm install
-Create a .env file in the frontend/ root directory to point the client to your Spring Boot API:
-VITE_API_BASE_URL=http://localhost:8080/api/v1
-
-Start the Vite development server:
 npm run dev
+```
+- **Web App URL:** `http://localhost:5173`
 
-The frontend will be accessible at http://localhost:5173.
+---
 
-Core API EndpointsAuthenticationMethodEndpointAccessDescriptionPOST/api/v1/auth/registerPublicRegister a new user accountPOST/api/v1/auth/loginPublicAuthenticate user and receive a JWT tokenTravel Blogs (/api/v1/blogs)MethodEndpointAccessDescriptionGET/api/v1/blogsPublicRetrieve paginated blogs (default: 10 per page, sorted by createdAt DESC)GET/api/v1/blogs/{id}PublicRetrieve full details of a specific blog postPOST/api/v1/blogsAuthenticatedCreate a new travel blog postPUT/api/v1/blogs/{id}Authenticated (Author)Update an existing blog postDELETE/api/v1/blogs/{id}Authenticated (Author)Delete a blog postPOST/api/v1/blogs/{id}/favoriteAuthenticatedAdd a blog post to user favoritesDELETE/api/v1/blogs/{id}/favoriteAuthenticatedRemove a blog post from user favoritesAI Itinerary PlannerMethodEndpointAccessDescriptionPOST/api/v1/ai/recommendationAuthenticatedGenerate a personalized day-by-day AI travel itinerarySample AI Request (POST /api/v1/ai/recommendation)Headers: Authorization: Bearer <your_jwt_token>JSON{
-  "destination": "Shanghai, China",
-  "budget": "800 EUR",
-  "duration": 3,
-  "preferences": ["local food", "architecture"]
-}
-Sample AI Response (200 OK)JSON{
-  "destination": "Shanghai, China",
-  "budget": "800 EUR",
-  "duration": 3,
-  "summary": "A 3-day exploration of Shanghai's iconic skyline, historic neighborhoods, and authentic street food.",
-  "fallback": false,
-  "days": [
-    {
-      "day": 1,
-      "theme": "The Bund & Old City",
-      "morning": "Walk along The Bund and admire colonial-era architecture",
-      "afternoon": "Explore Yu Garden and the surrounding bazaar",
-      "evening": "Sample Xiaolongbao (soup dumplings) at a local eatery",
-      "estimatedCost": "90 EUR"
-    }
-  ]
-}
+## Environment Variables
+
+Configure these variables in your IDE or shell environment before starting the services:
+
+| Variable | Scope | Required | Example Value | Description |
+| :--- | :--- | :---: | :--- | :--- |
+| `SPRING_DATASOURCE_URL` | Backend | Yes | `jdbc:mysql://localhost:3306/travel_blog_db?useSSL=false&allowPublicKeyRetrieval=true` | JDBC connection URL for MySQL |
+| `SPRING_DATASOURCE_USERNAME` | Backend | Yes | `root` | Database user |
+| `SPRING_DATASOURCE_PASSWORD` | Backend | Yes | `root_secret_pass` | Database password |
+| `JWT_SECRET` | Backend | Yes | `dGhpc0lzQVNlY3VyZTI1NkJpdEpXVFNlY3JldEtleUZvckRldg==` | Base64-encoded 256-bit secret key for signing JWT tokens |
+| `JWT_EXPIRATION_MS` | Backend | No | `86400000` | JWT validity duration in milliseconds (default: 24h) |
+| `AI_API_KEY` | Backend | Yes | `sk-proj-xxxxxxxxxxxxxxxxxxxx` | API key for the external AI travel planner service |
+| `CORS_ALLOWED_ORIGINS` | Backend | Yes | `http://localhost:5173` | Comma-separated allowed frontend origins |
+| `SERVER_PORT` | Backend | No | `8080` | Port exposed by the Spring Boot server |
+| `VITE_API_BASE_URL` | Frontend | Yes | `http://localhost:8080/api/v1` | Base URL used by Axios to reach the backend REST API |
+
+---
+
+## Testing & Code Coverage (≥ 80%)
+
+Both backend and frontend suites target **at least 80% line and branch coverage**.
+
+### Backend (JUnit 5 + Testcontainers + JaCoCo)
+
+> **Note:** Docker must be running locally so **Testcontainers** can spin up ephemeral MySQL containers during integration tests.
+
+```bash
+cd backend
+
+# Run all unit and Testcontainers integration tests
+./mvnw test
+
+# Run tests, verify >= 80% coverage threshold, and generate JaCoCo HTML report
+./mvnw verify
+```
+- **Coverage Report:** `backend/target/site/jacoco/index.html`
+
+---
+
+### Frontend (Vitest + React Testing Library)
+
+```bash
+cd frontend
+
+# Run all unit and component tests once
+npm test
+
+# Run tests in interactive watch mode
+npx vitest
+
+# Generate code coverage report (target >= 80%)
+npx vitest run --coverage
+```
+- **Coverage Report:** `frontend/coverage/index.html`
